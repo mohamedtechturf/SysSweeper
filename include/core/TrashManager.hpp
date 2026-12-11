@@ -1,0 +1,1 @@
+// FreeDesktop XDG Trash spec implementation

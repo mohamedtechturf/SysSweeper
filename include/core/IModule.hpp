@@ -1,0 +1,1 @@
+// Base interface every cleaning plugin implements

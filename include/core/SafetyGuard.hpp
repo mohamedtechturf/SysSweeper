@@ -1,0 +1,1 @@
+// Hardcoded protected paths, symlink & mount checks

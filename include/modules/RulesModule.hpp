@@ -1,0 +1,1 @@
+// Loads JSON/TOML user-space cache rules (~/.cache, etc.)
