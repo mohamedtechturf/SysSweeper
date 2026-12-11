@@ -1,0 +1,8 @@
+{
+	"rules": [
+		{ "name": "Chromium cache", "path": "${HOME}/.cache/chromium", "risk": "safe", "description": "Browser disk cache" },
+		{ "name": "Firefox cache", "path": "${HOME}/.cache/mozilla/firefox", "risk": "safe", "description": "Browser disk cache" },
+		{ "name": "Chromium saved logins", "path": "${HOME}/.config/chromium/Default/Login Data", "risk": "caution", "description": "Saved browser credentials" },
+		{ "name": "Chromium cookies", "path": "${HOME}/.config/chromium/Default/Cookies", "risk": "caution", "description": "Active browser sessions" }
+	]
+}

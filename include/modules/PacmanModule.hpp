@@ -1,1 +1,19 @@
-// CachyOS/Arch cache & orphan cleanup
+#pragma once
+
+#include "core/IModule.hpp"
+
+#include <string>
+
+namespace syssweeper {
+
+class PacmanModule final : public IModule {
+public:
+	[[nodiscard]] std::string name() const override;
+	[[nodiscard]] bool isAvailable(const SystemCapabilities& capabilities) const override;
+	[[nodiscard]] bool requiresRoot() const override;
+	[[nodiscard]] std::expected<ScanResult, Error> scan() const override;
+	[[nodiscard]] std::expected<void, Error>
+	clean(std::span<const std::filesystem::path> paths, bool dryRun) const override;
+};
+
+} // namespace syssweeper

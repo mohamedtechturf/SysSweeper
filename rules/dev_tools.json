@@ -1,0 +1,7 @@
+{
+	"rules": [
+		{ "name": "npm cache", "path": "${HOME}/.npm/_cacache", "risk": "safe", "description": "Downloaded package cache" },
+		{ "name": "Cargo registry cache", "path": "${HOME}/.cargo/registry/cache", "risk": "safe", "description": "Downloaded Rust package archives" },
+		{ "name": "Steam compatibility data", "path": "${HOME}/.local/share/Steam/steamapps/compatdata", "risk": "caution", "description": "May contain game saves or prefix data" }
+	]
+}

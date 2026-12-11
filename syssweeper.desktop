@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=SysSweeper
+Comment=clean Linux caches safely
+Exec=syssweeper
+Icon=syssweeper
+Terminal=false
+Type=Application
+Categories=System;Utility;
