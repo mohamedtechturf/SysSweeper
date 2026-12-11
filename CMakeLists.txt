@@ -58,7 +58,7 @@ if(BUILD_GUI)
 	target_link_libraries(syssweeper PRIVATE Qt6::Widgets Qt6::Concurrent)
 	target_compile_definitions(syssweeper PRIVATE SYSSWEEPER_WITH_GUI=1)
 	install(FILES src/syssweep.png DESTINATION share/icons/hicolor/512x512/apps RENAME syssweeper.png)
-	install(FILES syssweeper.desktop DESTINATION share/applications)
+	install(FILES packaging/syssweeper.desktop DESTINATION share/applications)
 endif()
 
 install(TARGETS syssweeper syssweeper-core)

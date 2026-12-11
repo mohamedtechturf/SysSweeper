@@ -6,7 +6,7 @@ licensed under GNU GPLv3.
 ```text
 SysSweeper/
 |-- CMakeLists.txt
-|-- syssweeper.desktop
+|-- packaging/      # desktop entry
 |-- include/
 |   |-- core/       # module contract, probing, safety, trash, orchestration
 |   `-- modules/    # package, Flatpak, Steam, journal, Btrfs, and JSON rules
