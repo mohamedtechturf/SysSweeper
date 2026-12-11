@@ -80,3 +80,7 @@ absolute `path` (supports `${HOME}` and `~/`), optional `risk` (`safe` or
 `caution`), and optional `description`. User rules in
 `~/.config/syssweeper/rules/` are searched before bundled rules; installed rules
 are loaded from `/usr/share/syssweeper/rules/`.
+
+# NOTE:
+
+SysSweeper is in it's very early stages, it's not recommended to use it as a daily cleaner.
