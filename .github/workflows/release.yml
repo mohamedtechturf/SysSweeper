@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   appimage:
@@ -162,3 +164,44 @@ jobs:
             dist/*.rpm
             dist/*.pkg.tar.zst
           generate_release_notes: true
+
+  apt-repository:
+    name: Publish apt repository
+    needs: deb
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: deb
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils dpkg-dev gnupg
+      - name: Build signed apt repository
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          APT_SIGNING_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
+          APT_SIGNING_KEY_ID: ${{ secrets.APT_SIGNING_KEY_ID }}
+        run: |
+          test -n "$APT_SIGNING_KEY" || { echo "APT_SIGNING_KEY is not configured"; exit 1; }
+          test -n "$APT_SIGNING_KEY_ID" || { echo "APT_SIGNING_KEY_ID is not configured"; exit 1; }
+          printf '%s' "$APT_SIGNING_KEY" | gpg --batch --import
+          bash packaging/build-apt-repository.sh \
+            deb \
+            apt \
+            "$APT_SIGNING_KEY_ID" \
+            "$APT_SIGNING_PASSPHRASE"
+          mkdir -p apt
+          gpg --batch --armor --export "$APT_SIGNING_KEY_ID" > apt/syssweeper.asc
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apt
+      - name: Deploy apt repository
+        id: deployment
+        uses: actions/deploy-pages@v4
