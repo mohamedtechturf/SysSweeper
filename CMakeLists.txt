@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-set(SYSSWEEPER_VERSION "1.0.0" CACHE STRING "SysSweeper release version")
+set(SYSSWEEPER_VERSION "0.1.0" CACHE STRING "SysSweeper release version")
 project(SysSweeper VERSION ${SYSSWEEPER_VERSION} LANGUAGES CXX)
 
 # The code uses C++23 (std::expected, <print>, <format>): GCC 14+ or Clang 18+ (with libc++ 18+).
