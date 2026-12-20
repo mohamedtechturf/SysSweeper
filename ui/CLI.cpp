@@ -31,12 +31,12 @@ using Clock = std::chrono::steady_clock;
 using json = nlohmann::json;
 
 template<typename... Args>
-void println(std::format_string<Args...> format, Args&&... args) {
+void printLine(std::format_string<Args...> format, Args&&... args) {
 	std::cout << std::format(format, std::forward<Args>(args)...) << '\n';
 }
 
 template<typename... Args>
-void println(std::ostream& output, std::format_string<Args...> format, Args&&... args) {
+void printLine(std::ostream& output, std::format_string<Args...> format, Args&&... args) {
 	output << std::format(format, std::forward<Args>(args)...) << '\n';
 }
 
@@ -86,7 +86,7 @@ public:
 			case LogLevel::Info: start = "\033[2m"; break;
 			}
 		}
-		println(std::cerr, "{}[{}] {:<18} {}{}{}", start, clockTime(), module,
+		printLine(std::cerr, "{}[{}] {:<18} {}{}{}", start, clockTime(), module,
 			level == LogLevel::Warning ? "warning: " : level == LogLevel::Error ? "error: " : "", message, end);
 	}
 
@@ -262,9 +262,9 @@ int runCli(int argc, char** argv) {
 
 	Engine engine;
 	if (listModules) {
-		println("{:<20} {:<7} {:<5} {}", "MODULE", "NEEDS", "DEEP", "WHAT IT DOES");
+		printLine("{:<20} {:<7} {:<5} {}", "MODULE", "NEEDS", "DEEP", "WHAT IT DOES");
 		for (const auto* module : engine.availableModules())
-			println("{:<20} {:<7} {:<5} {}", module->name(), module->requiresRoot() ? "admin" : "user",
+			printLine("{:<20} {:<7} {:<5} {}", module->name(), module->requiresRoot() ? "admin" : "user",
 				module->isDeepScan() ? "yes" : "no", module->summary());
 		return 0;
 	}
@@ -309,7 +309,7 @@ int runCli(int argc, char** argv) {
 
 	const auto exe = ownExecutable(argv[0]);
 	if (!jsonOutput && !privileged) {
-		println(std::cerr, "SysSweeper {}: {} (scan size: {}{})", SYSSWEEPER_VERSION,
+		printLine(std::cerr, "SysSweeper {}: {} (scan size: {}{})", SYSSWEEPER_VERSION,
 			scanOptions.deep ? "deep scan" : "quick scan", scaleName(scale),
 			scanOptions.deep ? "" : "; add --deep for the home folder and system scans");
 	}
@@ -341,7 +341,7 @@ int runCli(int argc, char** argv) {
 	for (const auto& report : reports) {
 		if (!report.result) {
 			failed = true;
-			if (!jsonOutput && !privileged) println(std::cerr, "{}: {}", report.name, report.result.error().message);
+			if (!jsonOutput && !privileged) printLine(std::cerr, "{}: {}", report.name, report.result.error().message);
 			continue;
 		}
 		for (const auto& item : *report.result) {
@@ -361,34 +361,34 @@ int runCli(int argc, char** argv) {
 
 	if (!privileged) {
 		if (jsonOutput && !cleanRequested) {
-			println("{}", jsonResults.dump(2));
+			printLine("{}", jsonResults.dump(2));
 		} else if (!jsonOutput) {
 			std::ranges::stable_sort(rows, [](const auto& left, const auto& right) {
 				return left.second->bytes > right.second->bytes;
 			});
 			const std::size_t limit = (showAll || verbose) ? rows.size() : std::min(rows.size(), defaultRowLimit);
-			if (!rows.empty()) println("{:>10}  {:<7} {:<7} {:<18} {}", "SIZE", "RISK", "ACTION", "MODULE", "PATH");
+			if (!rows.empty()) printLine("{:>10}  {:<7} {:<7} {:<18} {}", "SIZE", "RISK", "ACTION", "MODULE", "PATH");
 			for (std::size_t index = 0; index < limit; ++index) {
 				const auto& [report, item] = rows[index];
-				println("{:>10}  {:<7} {:<7} {:<18} {}", formatBytes(item->bytes),
+				printLine("{:>10}  {:<7} {:<7} {:<18} {}", formatBytes(item->bytes),
 					item->selectable ? (item->risk == RiskLevel::Safe ? "safe" : "caution") : "info",
 					item->selectable ? (item->permanent ? "delete" : "trash") : "-", report->name,
 					item->path.string());
 			}
 			if (limit < rows.size())
-				println("... and {} more (use --all or --json to list everything)", formatCount(rows.size() - limit));
-			println("");
-			println("Summary");
-			println("  Looked at       {} entries ({}) in {}", formatCount(scanOptions.stats->entries),
+				printLine("... and {} more (use --all or --json to list everything)", formatCount(rows.size() - limit));
+			printLine("");
+			printLine("Summary");
+			printLine("  Looked at       {} entries ({}) in {}", formatCount(scanOptions.stats->entries),
 				formatBytes(scanOptions.stats->bytes), formatDuration(scanTime));
-			println("  Can be cleaned  {}", cleanable.items == 0 ? "nothing found" : describe(cleanable));
+			printLine("  Can be cleaned  {}", cleanable.items == 0 ? "nothing found" : describe(cleanable));
 			if (cleanable.items != 0) {
-				println("    safe          {} item{}, {}", formatCount(cleanable.safeItems),
+				printLine("    safe          {} item{}, {}", formatCount(cleanable.safeItems),
 					cleanable.safeItems == 1 ? "" : "s", formatBytes(cleanable.safeBytes));
-				println("    caution       {} item{}, {}", formatCount(cleanable.cautionItems),
+				printLine("    caution       {} item{}, {}", formatCount(cleanable.cautionItems),
 					cleanable.cautionItems == 1 ? "" : "s", formatBytes(cleanable.cautionBytes));
 			}
-			println("  {}  {}", !cleanRequested ? "Pre-selected    " : dryRun ? "Would clean     " : "Will clean      ",
+			printLine("  {}  {}", !cleanRequested ? "Pre-selected    " : dryRun ? "Would clean     " : "Will clean      ",
 				eligible.items == 0 ? "nothing" : describe(eligible));
 		}
 	}
@@ -427,7 +427,7 @@ int runCli(int argc, char** argv) {
 			const auto& name = step.module->name();
 			const auto stepSummary = summarize(step.items);
 			if (!jsonOutput && !privileged)
-				println("{}: {} {}", name, dryRun ? "would clean" : "cleaning", describe(stepSummary));
+				printLine("{}: {} {}", name, dryRun ? "would clean" : "cleaning", describe(stepSummary));
 			const bool needsElevation = step.module->requiresRoot() && !privileged && !dryRun;
 			std::vector<CleanItemResult> stepResults;
 			if (needsElevation) {
@@ -438,13 +438,13 @@ int runCli(int argc, char** argv) {
 				const auto outcome = requestPrivilege(exe, name, paths, settings, console);
 				if (!outcome.launched) {
 					failed = true;
-					println(std::cerr, "{}: could not start pkexec (is polkit installed?)", name);
+					printLine(std::cerr, "{}: could not start pkexec (is polkit installed?)", name);
 					continue;
 				}
 				if (outcome.exitCode == 126 || outcome.exitCode == 127)
-					println(std::cerr, "{}: administrator authentication was cancelled or refused", name);
+					printLine(std::cerr, "{}: administrator authentication was cancelled or refused", name);
 				else if (outcome.exitCode != 0)
-					println(std::cerr, "{}: the privileged cleanup failed{}{}", name,
+					printLine(std::cerr, "{}: the privileged cleanup failed{}{}", name,
 						outcome.message.empty() ? "" : ": ", outcome.message);
 				if (outcome.exitCode != 0) failed = true;
 				stepResults = outcome.items;
@@ -464,19 +464,19 @@ int runCli(int argc, char** argv) {
 							{"permanent", item != nullptr && item->permanent}, {"ok", event.ok},
 							{"message", event.message}});
 					} else if (!event.ok) {
-						println(std::cerr, "  failed: {}: {}", event.path.string(), event.message);
+						printLine(std::cerr, "  failed: {}: {}", event.path.string(), event.message);
 					}
 				};
 				auto cleaned = engine.clean(*step.module, step.items, cleanOptions);
 				stepResults = std::move(cleaned.items);
 				if (!cleaned.error.empty()) {
 					failed = true;
-					if (stepResults.empty() && !privileged) println(std::cerr, "{}: {}", name, cleaned.error);
+					if (stepResults.empty() && !privileged) printLine(std::cerr, "{}: {}", name, cleaned.error);
 				}
 			}
 			for (const auto& result : stepResults) {
 				if (verbose && !jsonOutput && !privileged)
-					println("  {} {:>10}  {}", result.ok ? (dryRun ? "would clean" : "cleaned    ") : "FAILED     ",
+					printLine("  {} {:>10}  {}", result.ok ? (dryRun ? "would clean" : "cleaned    ") : "FAILED     ",
 						formatBytes(result.bytes), result.path.string());
 			}
 			allResults.insert(allResults.end(), stepResults.begin(), stepResults.end());
@@ -489,19 +489,19 @@ int runCli(int argc, char** argv) {
 				{"failedItems", totals.failedItems}, {"failedBytes", totals.failedBytes},
 				{"message", failed ? "Some items could not be cleaned" : ""}});
 		} else if (jsonOutput) {
-			println("{}", json{{"clean", true}, {"success", !failed}, {"dryRun", dryRun},
+			printLine("{}", json{{"clean", true}, {"success", !failed}, {"dryRun", dryRun},
 				{"cleanedItems", totals.okItems}, {"cleanedBytes", totals.okBytes},
 				{"failedItems", totals.failedItems}, {"failedBytes", totals.failedBytes}}.dump());
 		} else {
-			println("");
-			println("{}", plan.empty() ? "Nothing to clean." : describe(totals, dryRun));
+			printLine("");
+			printLine("{}", plan.empty() ? "Nothing to clean." : describe(totals, dryRun));
 			if (!dryRun && totals.trashBytes != 0)
-				println("The {} moved to the Trash only frees disk space once the Trash is emptied.",
+				printLine("The {} moved to the Trash only frees disk space once the Trash is emptied.",
 					formatBytes(totals.trashBytes));
 		}
 	} else if (!jsonOutput && !privileged) {
-		println("");
-		println("Nothing was changed. Run with --dry-run --clean to preview, or --clean to clean the pre-selected items.");
+		printLine("");
+		printLine("Nothing was changed. Run with --dry-run --clean to preview, or --clean to clean the pre-selected items.");
 	}
 	return failed ? 1 : 0;
 }
