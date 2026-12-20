@@ -6,6 +6,7 @@ pkgdesc="Linux cache and system-cleanup utility"
 arch=('x86_64')
 url="https://github.com/mohamedtechturf/SysSweeper"
 license=('GPL3')
+options=('!debug')
 depends=('qt6-base')
 makedepends=('cmake' 'ninja' 'gcc' 'nlohmann-json' 'cli11')
 source=("https://github.com/mohamedtechturf/SysSweeper/archive/refs/tags/v${pkgver}.tar.gz")

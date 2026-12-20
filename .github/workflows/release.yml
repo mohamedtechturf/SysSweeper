@@ -39,14 +39,15 @@ jobs:
           LINUXDEPLOY: https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           QTPLUGIN: https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
         run: |
-          curl -L "$LINUXDEPLOY" -o linuxdeploy.AppImage
-          curl -L "$QTPLUGIN" -o linuxdeploy-plugin-qt.AppImage
-          chmod +x linuxdeploy.AppImage linuxdeploy-plugin-qt.AppImage
+          mkdir -p .tools
+          curl -L "$LINUXDEPLOY" -o .tools/linuxdeploy.AppImage
+          curl -L "$QTPLUGIN" -o .tools/linuxdeploy-plugin-qt.AppImage
+          chmod +x .tools/linuxdeploy.AppImage .tools/linuxdeploy-plugin-qt.AppImage
           export APPIMAGE_EXTRACT_AND_RUN=1
-          mkdir -p plugins
-          ln -s "$PWD/linuxdeploy-plugin-qt.AppImage" "$PWD/plugins/linuxdeploy-plugin-qt"
-          export PATH="$PWD/plugins:$PATH"
-          ./linuxdeploy.AppImage --appimage-extract-and-run \
+          mkdir -p .tools/plugins
+          ln -s "$PWD/.tools/linuxdeploy-plugin-qt.AppImage" "$PWD/.tools/plugins/linuxdeploy-plugin-qt"
+          export PATH="$PWD/.tools/plugins:$PATH"
+          .tools/linuxdeploy.AppImage --appimage-extract-and-run \
             --appdir AppDir \
             --executable build/syssweeper \
             --desktop-file AppDir/usr/share/applications/syssweeper.desktop \
