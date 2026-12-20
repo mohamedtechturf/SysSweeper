@@ -1,5 +1,6 @@
-syssweeper (0.1.0-1) noble; urgency=medium
+syssweeper (0.1.0-2) noble; urgency=medium
 
   * Initial Launchpad PPA release.
+  * Replace C++23 std::print usage for Ubuntu Noble compatibility.
 
  -- Mohamed Kamal <mohamedkernel64@gmail.com>  Sun, 20 Dec 2026 20:40:00 +0200
