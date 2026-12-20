@@ -1,0 +1,25 @@
+Source: syssweeper
+Section: utils
+Priority: optional
+Maintainer: Mohamed Kamal <mohamedkernel64@gmail.com>
+Rules-Requires-Root: no
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake (>= 3.28),
+ g++,
+ qt6-base-dev,
+ nlohmann-json3-dev,
+ cli11-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/mohamedtechturf/SysSweeper
+
+Package: syssweeper
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ libqt6widgets6
+Description: Linux cache and system-cleanup utility
+ SysSweeper scans common package caches, application caches, logs, trash,
+ large files and other removable data. It provides a Qt graphical interface
+ and a command-line interface.
