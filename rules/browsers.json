@@ -1,8 +1,70 @@
 {
-	"rules": [
-		{ "name": "Chromium cache", "path": "${HOME}/.cache/chromium", "risk": "safe", "description": "Browser disk cache" },
-		{ "name": "Firefox cache", "path": "${HOME}/.cache/mozilla/firefox", "risk": "safe", "description": "Browser disk cache" },
-		{ "name": "Chromium saved logins", "path": "${HOME}/.config/chromium/Default/Login Data", "risk": "caution", "description": "Saved browser credentials" },
-		{ "name": "Chromium cookies", "path": "${HOME}/.config/chromium/Default/Cookies", "risk": "caution", "description": "Active browser sessions" }
-	]
+  "rules": [
+    {
+      "name": "Chromium cache",
+      "path": "${HOME}/.cache/chromium",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Firefox cache",
+      "path": "${HOME}/.cache/mozilla/firefox",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Google Chrome cache",
+      "path": "${HOME}/.cache/google-chrome",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Brave cache",
+      "path": "${HOME}/.cache/BraveSoftware",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Microsoft Edge cache",
+      "path": "${HOME}/.cache/microsoft-edge",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Vivaldi cache",
+      "path": "${HOME}/.cache/vivaldi",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Opera cache",
+      "path": "${HOME}/.cache/opera",
+      "risk": "safe",
+      "description": "Browser disk cache; rebuilt as you browse"
+    },
+    {
+      "name": "Chromium saved logins",
+      "path": "${HOME}/.config/chromium/Default/Login Data",
+      "risk": "caution",
+      "description": "Saved website logins of Chromium; you would have to sign in again"
+    },
+    {
+      "name": "Chromium cookies",
+      "path": "${HOME}/.config/chromium/Default/Cookies",
+      "risk": "caution",
+      "description": "Website cookies of Chromium; you would be signed out of sites"
+    },
+    {
+      "name": "Google Chrome saved logins",
+      "path": "${HOME}/.config/google-chrome/Default/Login Data",
+      "risk": "caution",
+      "description": "Saved website logins of Chrome; you would have to sign in again"
+    },
+    {
+      "name": "Google Chrome cookies",
+      "path": "${HOME}/.config/google-chrome/Default/Cookies",
+      "risk": "caution",
+      "description": "Website cookies of Chrome; you would be signed out of sites"
+    }
+  ]
 }

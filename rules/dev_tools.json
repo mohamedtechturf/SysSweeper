@@ -1,7 +1,100 @@
 {
-	"rules": [
-		{ "name": "npm cache", "path": "${HOME}/.npm/_cacache", "risk": "safe", "description": "Downloaded package cache" },
-		{ "name": "Cargo registry cache", "path": "${HOME}/.cargo/registry/cache", "risk": "safe", "description": "Downloaded Rust package archives" },
-		{ "name": "Steam compatibility data", "path": "${HOME}/.local/share/Steam/steamapps/compatdata", "risk": "caution", "description": "May contain game saves or prefix data" }
-	]
+  "rules": [
+    {
+      "name": "npm cache",
+      "path": "${HOME}/.npm/_cacache",
+      "risk": "safe",
+      "description": "Package downloads cached by npm; fetched again when needed"
+    },
+    {
+      "name": "Cargo registry cache",
+      "path": "${HOME}/.cargo/registry/cache",
+      "risk": "safe",
+      "description": "Rust crate archives cached by Cargo; fetched again when needed"
+    },
+    {
+      "name": "Cargo git checkouts",
+      "path": "${HOME}/.cargo/git/checkouts",
+      "risk": "safe",
+      "description": "Git dependency checkouts used by Cargo; fetched again when needed"
+    },
+    {
+      "name": "pip cache",
+      "path": "${HOME}/.cache/pip",
+      "risk": "safe",
+      "description": "Python packages cached by pip"
+    },
+    {
+      "name": "Poetry cache",
+      "path": "${HOME}/.cache/pypoetry",
+      "risk": "safe",
+      "description": "Python packages cached by Poetry"
+    },
+    {
+      "name": "Yarn cache",
+      "path": "${HOME}/.cache/yarn",
+      "risk": "safe",
+      "description": "JavaScript packages cached by Yarn"
+    },
+    {
+      "name": "pnpm cache",
+      "path": "${HOME}/.cache/pnpm",
+      "risk": "safe",
+      "description": "Metadata and downloads cached by pnpm"
+    },
+    {
+      "name": "Go build cache",
+      "path": "${HOME}/.cache/go-build",
+      "risk": "safe",
+      "description": "Compiled Go packages; rebuilt when needed"
+    },
+    {
+      "name": "Go module cache",
+      "path": "${HOME}/go/pkg/mod/cache",
+      "risk": "safe",
+      "description": "Go module downloads; fetched again when needed"
+    },
+    {
+      "name": "Gradle caches",
+      "path": "${HOME}/.gradle/caches",
+      "risk": "safe",
+      "description": "Gradle dependency and build caches; rebuilt when needed"
+    },
+    {
+      "name": "Composer cache",
+      "path": "${HOME}/.cache/composer",
+      "risk": "safe",
+      "description": "PHP packages cached by Composer"
+    },
+    {
+      "name": "ccache",
+      "path": "${HOME}/.cache/ccache",
+      "risk": "safe",
+      "description": "Compiler cache; rebuilt as you compile"
+    },
+    {
+      "name": "sccache",
+      "path": "${HOME}/.cache/sccache",
+      "risk": "safe",
+      "description": "Compiler cache; rebuilt as you compile"
+    },
+    {
+      "name": "JetBrains caches",
+      "path": "${HOME}/.cache/JetBrains",
+      "risk": "safe",
+      "description": "IDE indexes and caches; rebuilt when a project is opened"
+    },
+    {
+      "name": "Maven repository",
+      "path": "${HOME}/.m2/repository",
+      "risk": "caution",
+      "description": "Downloaded Maven dependencies; fetched again, but large and slow to rebuild offline"
+    },
+    {
+      "name": "Steam compatibility data",
+      "path": "${HOME}/.local/share/Steam/steamapps/compatdata",
+      "risk": "caution",
+      "description": "Wine/Proton prefixes; may contain game saves and settings"
+    }
+  ]
 }

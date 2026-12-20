@@ -1,132 +1,170 @@
 #include "modules/RulesModule.hpp"
 
+#include "core/CleanSupport.hpp"
+#include "core/DeepScanSupport.hpp"
+#include "core/PathUtil.hpp"
+#include "core/Report.hpp"
 #include "core/SafetyGuard.hpp"
 #include "core/TrashManager.hpp"
 
-#include <nlohmann/json.hpp>
-
-#include <cstdlib>
+#include <algorithm>
+#include <format>
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <set>
 
 namespace syssweeper {
 namespace {
-using Json = nlohmann::json;
 struct Rule {
-    std::string name;
-    std::filesystem::path path;
-    RiskLevel risk{RiskLevel::Safe};
-    std::string description;
+	std::string name;
+	std::filesystem::path path;
+	RiskLevel risk{RiskLevel::Safe};
+	std::string description;
 };
 
-std::vector<std::filesystem::path> defaultDirectories() {
-    std::vector<std::filesystem::path> directories;
-    if (const char* home = std::getenv("HOME"))
-        directories.emplace_back(std::filesystem::path(home) / ".config/syssweeper/rules");
-    directories.emplace_back(SYSSWEEPER_BUILTIN_RULES_DIR);
-    directories.emplace_back(SYSSWEEPER_RULES_DIR);
-    directories.emplace_back("/usr/share/syssweeper/rules");
-    return directories;
+std::vector<std::filesystem::path> defaultRuleDirectories() {
+	std::vector<std::filesystem::path> directories;
+	if (const char* config = std::getenv("XDG_CONFIG_HOME"); config != nullptr && *config != '\0') {
+		directories.emplace_back(std::filesystem::path(config) / "syssweeper/rules");
+	} else if (const auto home = homeDirectory(); !home.empty()) {
+		directories.emplace_back(home / ".config/syssweeper/rules");
+	}
+#ifdef SYSSWEEPER_BUILTIN_RULES_DIR
+	directories.emplace_back(SYSSWEEPER_BUILTIN_RULES_DIR);
+#endif
+	// <prefix>/bin/syssweeper finds <prefix>/share/syssweeper/rules wherever it was installed.
+	std::error_code exeError;
+	if (const auto exe = std::filesystem::read_symlink("/proc/self/exe", exeError); !exeError)
+		directories.emplace_back(exe.parent_path().parent_path() / "share/syssweeper/rules");
+#ifdef SYSSWEEPER_RULES_DIR
+	directories.emplace_back(SYSSWEEPER_RULES_DIR);
+#endif
+	directories.emplace_back("/usr/share/syssweeper/rules");
+	return directories;
 }
 
-std::filesystem::path expandPath(std::string value) {
-    if (const char* home = std::getenv("HOME")) {
-        if (value == "~") value = home;
-        else if (value.starts_with("~/")) value = std::string(home) + value.substr(1);
-        constexpr std::string_view token = "${HOME}";
-        if (const auto position = value.find(token); position != std::string::npos)
-            value.replace(position, token.size(), home);
-        constexpr std::string_view plainToken = "$HOME";
-        if (const auto position = value.find(plainToken); position != std::string::npos)
-            value.replace(position, plainToken.size(), home);
-    }
-    return value;
+// Replaces ${HOME}, $HOME and a leading ~ so rule files do not have to hard-code a user name.
+// Without a home folder such a rule has no meaning (it would turn into a path at the top of the
+// filesystem), so it is dropped.
+std::optional<std::filesystem::path> expandPath(std::string value) {
+	const auto home = homeDirectory().string();
+	const bool usesHome = value.find("$HOME") != std::string::npos || value.find("${HOME}") != std::string::npos ||
+		value == "~" || value.starts_with("~/");
+	if (usesHome && home.empty()) return std::nullopt;
+	for (const std::string_view token : {"${HOME}", "$HOME"}) {
+		for (std::size_t position = value.find(token); position != std::string::npos;
+			position = value.find(token, position + home.size())) {
+			value.replace(position, token.size(), home);
+		}
+	}
+	if (value == "~" || value.starts_with("~/")) value.replace(0, 1, home);
+	return std::filesystem::path(value).lexically_normal();
 }
 
-std::vector<Rule> readRules(const std::vector<std::filesystem::path>& directories) {
-    std::vector<Rule> rules;
-    std::set<std::filesystem::path> seenFiles;
-    for (const auto& directory : directories) {
-        std::error_code error;
-        if (!std::filesystem::is_directory(directory, error)) continue;
-        for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
-            if (error) break;
-            if (!entry.is_regular_file() || entry.path().extension() != ".json" ||
-                !seenFiles.insert(entry.path().lexically_normal()).second) continue;
-            try {
-                std::ifstream input(entry.path());
-                const Json document = Json::parse(input);
-                for (const auto& item : document.at("rules")) {
-                    const auto risk = item.value("risk", std::string("safe"));
-                    rules.push_back({item.value("name", entry.path().stem().string()),
-                                     expandPath(item.at("path").get<std::string>()),
-                                     risk == "caution" ? RiskLevel::Caution : RiskLevel::Safe,
-                                     item.value("description", std::string{})});
-                }
-            } catch (const std::exception&) {
-                continue;
-            }
-        }
-    }
-    return rules;
+std::optional<Rule> parseRule(const nlohmann::json& item) {
+	try {
+		if (!item.is_object() || !item.contains("path") || !item["path"].is_string()) return std::nullopt;
+		Rule rule;
+		const auto expanded = expandPath(item["path"].get<std::string>());
+		if (!expanded) return std::nullopt;
+		rule.path = *expanded;
+		// A relative or empty path would be resolved against the current directory: never trust it.
+		if (rule.path.empty() || !rule.path.is_absolute() || rule.path == rule.path.root_path()) return std::nullopt;
+		const auto home = homeDirectory();
+		if (!home.empty() && rule.path == home.lexically_normal()) return std::nullopt;
+		rule.name = item.value("name", rule.path.filename().string());
+		rule.description = item.value("description", std::string{});
+		rule.risk = item.value("risk", std::string{"safe"}) == "caution" ? RiskLevel::Caution : RiskLevel::Safe;
+		if (rule.description.empty()) rule.description = rule.name;
+		return rule;
+	} catch (const nlohmann::json::exception&) {
+		return std::nullopt; // one malformed rule must not hide the others
+	}
 }
 
-std::uintmax_t directorySize(const std::filesystem::path& path) {
-    std::uintmax_t total = 0;
-    std::error_code error;
-    if (std::filesystem::is_regular_file(path, error)) {
-        const auto size = std::filesystem::file_size(path, error);
-        return error ? 0 : size;
-    }
-    for (std::filesystem::recursive_directory_iterator it(
-             path, std::filesystem::directory_options::skip_permission_denied, error), end;
-         it != end; it.increment(error)) {
-        if (error) { error.clear(); continue; }
-        if (it->is_regular_file(error) && !error) total += it->file_size(error);
-        error.clear();
-    }
-    return total;
+std::vector<Rule> readRules(const std::vector<std::filesystem::path>& configuredDirectories) {
+	std::vector<Rule> rules;
+	std::set<std::filesystem::path> seenFiles;
+	std::set<std::filesystem::path> seenTargets;
+	const auto directories = configuredDirectories.empty() ? defaultRuleDirectories() : configuredDirectories;
+	for (const auto& directory : directories) {
+		std::error_code error;
+		std::vector<std::filesystem::path> files;
+		for (std::filesystem::directory_iterator iterator(directory, error), end; !error && iterator != end;
+			iterator.increment(error)) {
+			std::error_code entryError;
+			if (iterator->is_regular_file(entryError) && !entryError && iterator->path().extension() == ".json")
+				files.push_back(iterator->path());
+		}
+		std::ranges::sort(files);
+		for (const auto& file : files) {
+			std::error_code canonicalError;
+			const auto key = std::filesystem::weakly_canonical(file, canonicalError);
+			if (!seenFiles.insert(canonicalError ? file.lexically_normal() : key).second) continue;
+			std::ifstream stream(file);
+			const auto document = nlohmann::json::parse(stream, nullptr, false);
+			if (document.is_discarded() || !document.is_object() || !document.contains("rules") ||
+				!document["rules"].is_array()) continue;
+			for (const auto& item : document["rules"]) {
+				auto rule = parseRule(item);
+				// The same target listed twice (user rule plus bundled rule) is offered once.
+				if (rule && seenTargets.insert(rule->path).second) rules.push_back(std::move(*rule));
+			}
+		}
+	}
+	return rules;
 }
-}
+} // namespace
 
 RulesModule::RulesModule(std::vector<std::filesystem::path> ruleDirectories)
-    : ruleDirectories_(ruleDirectories.empty() ? defaultDirectories() : std::move(ruleDirectories)) {}
+	: ruleDirectories_(std::move(ruleDirectories)) {}
 
 std::string RulesModule::name() const { return "rules"; }
+std::string RulesModule::title() const { return "Known caches and temporary data"; }
+std::string RulesModule::summary() const {
+	return "Browser, developer-tool and application caches from the rule files. Fast, and safe to start with.";
+}
 bool RulesModule::isAvailable(const SystemCapabilities&) const { return !readRules(ruleDirectories_).empty(); }
 bool RulesModule::requiresRoot() const { return false; }
 
-std::expected<ScanResult, Error> RulesModule::scan() const {
-    ScanResult results;
-    for (const auto& rule : readRules(ruleDirectories_)) {
-        std::error_code error;
-        if (!std::filesystem::exists(rule.path, error) || error) continue;
-        const auto canonical = std::filesystem::canonical(rule.path, error);
-        if (error || canonical == canonical.root_path()) continue;
-        results.push_back({canonical, directorySize(canonical), rule.risk, rule.description});
-    }
-    return results;
+std::expected<ScanResult, Error> RulesModule::scan(const ScanOptions& options) const {
+	const auto rules = readRules(ruleDirectories_);
+	options.note(LogLevel::Info, std::format("Checking {} known locations", formatCount(rules.size())));
+	ScanResult results;
+	std::set<std::filesystem::path> seen;
+	for (const auto& rule : rules) {
+		if (options.stopped()) break;
+		std::error_code error;
+		const auto canonical = std::filesystem::canonical(rule.path, error);
+		if (error || canonical == canonical.root_path()) continue; // not present on this computer
+		if (!seen.insert(canonical).second) continue;
+		const auto size = deep_scan::treeSize(canonical, options);
+		if (size.bytes == 0) continue; // nothing to reclaim
+		options.note(LogLevel::Info, std::format("  {:>10}  {}", formatBytes(size.bytes), rule.name));
+		auto& item = results.emplace_back(canonical, size.bytes, rule.risk, rule.description,
+			canonical.parent_path(), true, rule.risk == RiskLevel::Safe, false);
+		item.label = rule.name;
+	}
+	return results;
 }
 
 std::expected<void, Error> RulesModule::clean(std::span<const std::filesystem::path> paths,
-                                               bool dryRun) const {
-    const auto rules = readRules(ruleDirectories_);
-    for (const auto& path : paths) {
-        bool allowed = false;
-        for (const auto& rule : rules) {
-            std::error_code error;
-            const auto root = std::filesystem::canonical(rule.path, error);
-            const auto candidate = std::filesystem::canonical(path, error);
-            if (!error && candidate == root && SafetyGuard::isSafeToDelete(candidate, root)) {
-                allowed = true;
-                break;
-            }
-        }
-        if (!allowed) return std::unexpected(Error{"SafetyGuard rejected " + path.string()});
-        if (dryRun) continue;
-        auto moved = TrashManager::moveToTrash(path);
-        if (!moved) return std::unexpected(Error{moved.error()});
-    }
-    return {};
+	const CleanOptions& options) const {
+	std::vector<std::filesystem::path> roots;
+	for (const auto& rule : readRules(ruleDirectories_)) {
+		std::error_code error;
+		if (auto canonical = std::filesystem::canonical(rule.path, error); !error) roots.push_back(std::move(canonical));
+	}
+	return cleanEach(paths, options, [&](const std::filesystem::path& path) -> std::expected<void, std::string> {
+		std::error_code error;
+		const auto candidate = std::filesystem::canonical(path, error);
+		if (error) return std::unexpected("No longer exists: " + path.string());
+		if (std::ranges::find(roots, candidate) == roots.end() ||
+			!SafetyGuard::isSafeToDelete(candidate, candidate))
+			return std::unexpected("Refused for safety (not one of the known locations): " + path.string());
+		if (options.dryRun) return {};
+		return TrashManager::moveToTrash(candidate);
+	});
 }
+
 } // namespace syssweeper

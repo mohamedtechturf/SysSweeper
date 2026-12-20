@@ -1,0 +1,28 @@
+# Maintainer: Mohamed TechTurf
+pkgname=syssweeper
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Linux cache and system-cleanup utility"
+arch=('x86_64')
+url="https://github.com/mohamedtechturf/SysSweeper"
+license=('GPL3')
+depends=('qt6-base')
+makedepends=('cmake' 'ninja' 'gcc' 'nlohmann-json' 'cli11')
+source=("https://github.com/mohamedtechturf/SysSweeper/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+	cd "SysSweeper-${pkgver}"
+	cmake -S . -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DSYSSWEEPER_VERSION="${pkgver}" \
+		-DBUILD_TESTING=OFF \
+		-DBUILD_GUI=ON
+	cmake --build build
+}
+
+package() {
+	cd "SysSweeper-${pkgver}"
+	DESTDIR="${pkgdir}" cmake --install build
+}

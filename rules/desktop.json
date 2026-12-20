@@ -1,0 +1,34 @@
+{
+  "rules": [
+    {
+      "name": "Thumbnails",
+      "path": "${HOME}/.cache/thumbnails",
+      "risk": "safe",
+      "description": "Image previews; regenerated when you open a folder"
+    },
+    {
+      "name": "Font cache",
+      "path": "${HOME}/.cache/fontconfig",
+      "risk": "safe",
+      "description": "Font lookup cache; rebuilt automatically"
+    },
+    {
+      "name": "Mesa shader cache",
+      "path": "${HOME}/.cache/mesa_shader_cache",
+      "risk": "safe",
+      "description": "Compiled graphics shaders; rebuilt when games and apps run"
+    },
+    {
+      "name": "NVIDIA GL cache",
+      "path": "${HOME}/.cache/nvidia/GLCache",
+      "risk": "safe",
+      "description": "Compiled graphics shaders; rebuilt when games and apps run"
+    },
+    {
+      "name": "NVIDIA compute cache",
+      "path": "${HOME}/.nv/ComputeCache",
+      "risk": "safe",
+      "description": "Compiled GPU kernels; rebuilt when needed"
+    }
+  ]
+}

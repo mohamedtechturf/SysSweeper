@@ -1,5 +1,9 @@
 <RCC>
   <qresource prefix="/icons">
     <file alias="syssweeper.png">../src/syssweep.png</file>
+    <file alias="check.png">icons/check.png</file>
+    <file alias="check@2x.png">icons/check@2x.png</file>
+    <file alias="partial.png">icons/partial.png</file>
+    <file alias="partial@2x.png">icons/partial@2x.png</file>
   </qresource>
 </RCC>

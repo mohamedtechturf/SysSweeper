@@ -1,0 +1,70 @@
+{
+  "rules": [
+    {
+      "name": "VS Code cache",
+      "path": "${HOME}/.config/Code/Cache",
+      "risk": "safe",
+      "description": "Editor cache; rebuilt when needed"
+    },
+    {
+      "name": "VS Code cached data",
+      "path": "${HOME}/.config/Code/CachedData",
+      "risk": "safe",
+      "description": "Compiled editor code; rebuilt when needed"
+    },
+    {
+      "name": "VS Code GPU cache",
+      "path": "${HOME}/.config/Code/GPUCache",
+      "risk": "safe",
+      "description": "Graphics cache; rebuilt when needed"
+    },
+    {
+      "name": "VS Code logs",
+      "path": "${HOME}/.config/Code/logs",
+      "risk": "safe",
+      "description": "Editor log files"
+    },
+    {
+      "name": "Discord cache",
+      "path": "${HOME}/.config/discord/Cache",
+      "risk": "safe",
+      "description": "Images and files Discord saved; downloaded again when needed"
+    },
+    {
+      "name": "Discord code cache",
+      "path": "${HOME}/.config/discord/Code Cache",
+      "risk": "safe",
+      "description": "Compiled code cache; rebuilt when needed"
+    },
+    {
+      "name": "Discord GPU cache",
+      "path": "${HOME}/.config/discord/GPUCache",
+      "risk": "safe",
+      "description": "Graphics cache; rebuilt when needed"
+    },
+    {
+      "name": "Slack cache",
+      "path": "${HOME}/.config/Slack/Cache",
+      "risk": "safe",
+      "description": "Images and files Slack saved; downloaded again when needed"
+    },
+    {
+      "name": "Slack code cache",
+      "path": "${HOME}/.config/Slack/Code Cache",
+      "risk": "safe",
+      "description": "Compiled code cache; rebuilt when needed"
+    },
+    {
+      "name": "Slack GPU cache",
+      "path": "${HOME}/.config/Slack/GPUCache",
+      "risk": "safe",
+      "description": "Graphics cache; rebuilt when needed"
+    },
+    {
+      "name": "Spotify cache",
+      "path": "${HOME}/.cache/spotify",
+      "risk": "safe",
+      "description": "Streamed music Spotify kept for offline-like playback; downloaded again"
+    }
+  ]
+}

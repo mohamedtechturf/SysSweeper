@@ -1,8 +1,12 @@
 [Desktop Entry]
 Name=SysSweeper
-Comment=clean Linux caches safely
+GenericName=System Cleaner
+Comment=See what is using disk space and clean Linux caches safely
+Keywords=cleaner;cache;disk;space;storage;trash;
 Exec=syssweeper
 Icon=syssweeper
 Terminal=false
+StartupNotify=true
+StartupWMClass=syssweeper
 Type=Application
 Categories=System;Utility;

@@ -1,0 +1,152 @@
+name: Release Linux packages
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    name: AppImage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-14 g++-14 cmake ninja-build qt6-base-dev \
+            qt6-base-dev-tools libgl1-mesa-dev libfuse2 curl file
+      - name: Build and install
+        env:
+          CC: gcc-14
+          CXX: g++-14
+          SYSSWEEPER_VERSION: ${{ github.ref_name }}
+        run: |
+          version="${SYSSWEEPER_VERSION#v}"
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSYSSWEEPER_VERSION="$version" \
+            -DBUILD_TESTING=OFF \
+            -DBUILD_GUI=ON
+          cmake --build build
+          mkdir -p AppDir
+          DESTDIR="$PWD/AppDir" cmake --install build --prefix /usr
+      - name: Create AppImage
+        env:
+          APPIMAGETOOL: https://github.com/AppImage/appimagetool/releases/latest/download/appimagetool-x86_64.AppImage
+          LINUXDEPLOY: https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+        run: |
+          curl -L "$LINUXDEPLOY" -o linuxdeploy.AppImage
+          curl -L "$APPIMAGETOOL" -o appimagetool.AppImage
+          chmod +x linuxdeploy.AppImage appimagetool.AppImage
+          ./linuxdeploy.AppImage --appimage-extract-and-run \
+            --appdir AppDir \
+            --desktop-file AppDir/usr/share/applications/syssweeper.desktop \
+            --icon-file src/syssweep.png \
+            --output appimage
+          mv SysSweeper-*.AppImage "SysSweeper-${{ github.ref_name }}-x86_64.AppImage"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: "*.AppImage"
+
+  deb:
+    name: Debian package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-14 g++-14 cmake ninja-build qt6-base-dev \
+            qt6-base-dev-tools nlohmann-json3-dev libcli11-dev file
+      - name: Build Debian package
+        env:
+          CC: gcc-14
+          CXX: g++-14
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSYSSWEEPER_VERSION="$version" \
+            -DBUILD_TESTING=OFF \
+            -DBUILD_GUI=ON
+          cmake --build build
+          cd build
+          cpack -G DEB
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: build/*.deb
+
+  rpm:
+    name: RPM package
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          dnf -y update
+          dnf -y install git gcc-c++ cmake ninja-build qt6-qtbase-devel \
+            nlohmann-json-devel cli11-devel rpm-build
+      - name: Build RPM package
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSYSSWEEPER_VERSION="$version" \
+            -DBUILD_TESTING=OFF \
+            -DBUILD_GUI=ON
+          cmake --build build
+          cd build
+          cpack -G RPM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm
+          path: build/*.rpm
+
+  arch:
+    name: Arch Linux package
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --needed --noconfirm base-devel cmake ninja qt6-base \
+            nlohmann-json cli11 git sudo
+      - name: Build Arch package
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp packaging/PKGBUILD ./PKGBUILD
+          sed -i "s/^pkgver=.*/pkgver=${version}/" PKGBUILD
+          chmod -R a+rwX .
+          useradd -m -d /tmp/makepkg makepkg
+          chown -R makepkg:makepkg .
+          su makepkg -c "cd '$PWD' && makepkg --clean --cleanbuild --force --skipinteg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: "*.pkg.tar.zst"
+
+  release:
+    name: Publish GitHub release
+    needs: [appimage, deb, rpm, arch]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
