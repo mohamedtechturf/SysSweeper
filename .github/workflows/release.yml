@@ -45,7 +45,6 @@ jobs:
             --appdir AppDir \
             --executable build/syssweeper \
             --desktop-file AppDir/usr/share/applications/syssweeper.desktop \
-            --icon-file src/syssweep.png \
             --plugin qt \
             --output appimage
           appimage="$(find . -maxdepth 1 -name 'SysSweeper-*.AppImage' -print -quit)"
