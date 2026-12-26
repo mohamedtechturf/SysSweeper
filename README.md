@@ -45,15 +45,6 @@ cmake -S . -B build-headless -DBUILD_GUI=OFF
 cmake --build build-headless
 ```
 
-## Linux releases
-
-Push a semantic tag to build AppImage, DEB, RPM and Arch Linux packages:
-
-```sh
-git tag v0.3.0
-git push origin v0.3.0
-```
-
 The GitHub Actions workflow publishes the packages as assets on the matching
 GitHub release. See [packaging/README.md](packaging/README.md) for direct
 installation and how to register the packages with apt, pacman, DNF/COPR and
